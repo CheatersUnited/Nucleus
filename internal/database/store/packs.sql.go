@@ -159,7 +159,7 @@ const publishedDonationLinks = `-- name: PublishedDonationLinks :many
 SELECT donation_links.user_id, donation_links.provider, donation_links.handle FROM donation_links
 WHERE EXISTS (
     SELECT 1 FROM packs JOIN pack_versions ON pack_versions.pack_id = packs.id
-    WHERE packs.creator_id = donation_links.user_id AND pack_versions.status = 'approved'
+    WHERE packs.creator_id = donation_links.user_id AND pack_versions.status <> 'rejected'
 )
 ORDER BY donation_links.user_id, donation_links.provider
 `
@@ -185,15 +185,16 @@ func (q *Queries) PublishedDonationLinks(ctx context.Context) ([]DonationLink, e
 }
 
 const publishedVersions = `-- name: PublishedVersions :many
-SELECT DISTINCT ON (packs.id) packs.id AS pack_id, users.id AS creator_id, users.name AS creator_name,
+SELECT DISTINCT ON (packs.id, pack_versions.status) packs.id AS pack_id, pack_versions.status, users.id AS creator_id, users.name AS creator_name,
     pack_versions.number, pack_versions.definition, pack_versions.notes, pack_versions.created_at
 FROM packs JOIN users ON users.id = packs.creator_id JOIN pack_versions ON pack_versions.pack_id = packs.id
-WHERE pack_versions.status = 'approved' AND NOT users.banned
-ORDER BY packs.id, pack_versions.number DESC
+WHERE pack_versions.status <> 'rejected' AND NOT users.banned
+ORDER BY packs.id, pack_versions.status, pack_versions.number DESC
 `
 
 type PublishedVersionsRow struct {
 	PackID      uuid.UUID
+	Status      string
 	CreatorID   uuid.UUID
 	CreatorName string
 	Number      int32
@@ -213,6 +214,7 @@ func (q *Queries) PublishedVersions(ctx context.Context) ([]PublishedVersionsRow
 		var i PublishedVersionsRow
 		if err := rows.Scan(
 			&i.PackID,
+			&i.Status,
 			&i.CreatorID,
 			&i.CreatorName,
 			&i.Number,
@@ -231,8 +233,8 @@ func (q *Queries) PublishedVersions(ctx context.Context) ([]PublishedVersionsRow
 }
 
 const reviewVersion = `-- name: ReviewVersion :execrows
-UPDATE pack_versions SET status = $2, reason = $3, reviewer_id = $4, reviewed_at = now()
-WHERE id = $1 AND status = 'pending'
+UPDATE pack_versions SET status = $2::text, reason = $3, reviewer_id = $4, reviewed_at = now()
+WHERE id = $1 AND (status = 'pending' OR (status = 'approved' AND $2::text = 'rejected'))
 `
 
 type ReviewVersionParams struct {

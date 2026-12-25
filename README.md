@@ -25,6 +25,10 @@ Copy `.env.example` to `.env` and set `TOKEN_SECRET`, for example to the output 
 
 Behind a reverse proxy, set `TRUSTED_PROXIES` to its address and let it overwrite the `X-Real-IP` header.
 
+## Verification
+
+A submitted version is published immediately, but as unverified. Hexolium hides unverified versions unless the player allows them. Moderators verify versions or remove harmful ones.
+
 ## Signing in
 
 1. The client creates a random state and verifier and opens `/v1/auth/<provider>/start` with `redirect`, `state` and `challenge`, the unpadded base64url SHA-256 hash of the verifier. The redirect has to be a loopback address or listed in `ALLOWED_REDIRECTS`.
@@ -37,7 +41,7 @@ The access token is a JWT that is valid for 15 minutes. `/v1/auth/refresh` excha
 
 | Request | Purpose |
 | --- | --- |
-| `GET /v1/catalog` | All published cheats with their creators |
+| `GET /v1/catalog` | The newest verified and unverified version of all cheats |
 | `GET /v1/donation-providers` | Supported donation providers |
 | `GET /v1/auth/providers` | Available login providers |
 | `GET, PATCH, DELETE /v1/me` | Read, rename or delete the own account |
@@ -47,7 +51,8 @@ The access token is a JWT that is valid for 15 minutes. `/v1/auth/refresh` excha
 | `GET, POST /v1/me/packs` | List own cheats or submit a new version |
 | `DELETE /v1/me/packs/<id>` | Remove own cheats |
 | `GET /v1/review` | Versions waiting for a moderator |
-| `POST /v1/review/<id>/approve` or `reject` | Decide about a version |
+| `POST /v1/review/<id>/approve` | Mark a version as verified |
+| `POST /v1/review/<id>/reject` | Remove a version, even if it was verified before |
 
 ## License
 

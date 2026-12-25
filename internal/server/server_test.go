@@ -213,7 +213,7 @@ func TestReusedRefreshTokenEndsTheSession(t *testing.T) {
 	environment.expect(401, "GET", "/v1/me", second.AccessToken, nil, nil)
 }
 
-func TestPacksArePublishedAfterReview(t *testing.T) {
+func TestReviewsVerifyPacks(t *testing.T) {
 	environment := newEnvironment(t)
 	creator, moderator := environment.login("alice", "PC").AccessToken, environment.login("moderator", "PC").AccessToken
 	environment.execute("UPDATE users SET moderator = true WHERE name = 'moderator'")
@@ -228,8 +228,8 @@ func TestPacksArePublishedAfterReview(t *testing.T) {
 	environment.expect(201, "POST", "/v1/me/packs", creator, submission, &version)
 	var catalog exchange.Catalog
 	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)
-	if len(catalog.Packs) != 0 {
-		t.Fatal("cheats were published without a review")
+	if len(catalog.Packs) != 1 || catalog.Packs[0].Verified {
+		t.Fatalf("new cheats have to be published as unverified: %+v", catalog)
 	}
 
 	environment.expect(403, "GET", "/v1/review", creator, nil, nil)
@@ -241,12 +241,18 @@ func TestPacksArePublishedAfterReview(t *testing.T) {
 	}
 
 	environment.expect(204, "POST", "/v1/review/"+version.ID.String()+"/approve", moderator, nil, nil)
-	environment.expect(404, "POST", "/v1/review/"+version.ID.String()+"/reject", moderator, fiber.Map{"reason": "Late"}, nil)
+	verified := version.ID.String()
+	environment.expect(404, "POST", "/v1/review/"+verified+"/approve", moderator, nil, nil)
 	environment.expect(201, "POST", "/v1/me/packs", creator, submission, &version)
+	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)
+	if len(catalog.Packs) != 2 || catalog.Packs[0].Verified == catalog.Packs[1].Verified {
+		t.Fatalf("expected a verified and an unverified version: %+v", catalog)
+	}
+
 	environment.expect(204, "POST", "/v1/review/"+version.ID.String()+"/reject", moderator, fiber.Map{"reason": "Broken"}, nil)
 
 	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)
-	if len(catalog.Packs) != 1 || catalog.Packs[0].Creator.Name != "alice" || catalog.Packs[0].Creator.Donations[0].Handle != "alice" {
+	if len(catalog.Packs) != 1 || !catalog.Packs[0].Verified || catalog.Packs[0].Creator.Name != "alice" || catalog.Packs[0].Creator.Donations[0].Handle != "alice" {
 		t.Fatalf("unexpected catalog %+v", catalog)
 	}
 
@@ -257,6 +263,13 @@ func TestPacksArePublishedAfterReview(t *testing.T) {
 		t.Fatalf("catalog was sent again: %v, %v", answer, err)
 	}
 
+	environment.expect(204, "POST", "/v1/review/"+verified+"/reject", moderator, fiber.Map{"reason": "Harmful"}, nil)
+	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)
+	if len(catalog.Packs) != 0 {
+		t.Fatal("removed cheats are still published")
+	}
+
+	environment.expect(201, "POST", "/v1/me/packs", creator, submission, nil)
 	environment.execute("UPDATE users SET banned = true WHERE name = 'alice'")
 	environment.expect(401, "GET", "/v1/me", creator, nil, nil)
 	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)

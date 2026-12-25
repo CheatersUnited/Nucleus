@@ -86,6 +86,7 @@ func (server *Server) buildCatalog(context context.Context) ([]byte, error) {
 		catalog.Packs = append(catalog.Packs, exchange.Pack{
 			ID:         version.PackID.String(),
 			Version:    version.Number,
+			Verified:   version.Status == approved,
 			UpdatedAt:  version.CreatedAt.UTC(),
 			Notes:      version.Notes,
 			Creator:    exchange.Creator{ID: version.CreatorID.String(), Name: version.CreatorName, Donations: creatorLinks},
