@@ -1,0 +1,14 @@
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: nucleus
+      POSTGRES_PASSWORD: nucleus
+      POSTGRES_DB: nucleus
+    ports:
+      - "127.0.0.1:5439:5432"
+    volumes:
+      - database:/var/lib/postgresql
+
+volumes:
+  database:
