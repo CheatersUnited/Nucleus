@@ -81,4 +81,5 @@ type User struct {
 	Moderator bool
 	Banned    bool
 	CreatedAt time.Time
+	Official  bool
 }

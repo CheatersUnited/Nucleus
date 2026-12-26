@@ -13,11 +13,11 @@ FROM pack_versions WHERE pack_id = sqlc.arg(pack_id)::uuid
 RETURNING *;
 
 -- name: DeletePack :execrows
-DELETE FROM packs WHERE id = $1 AND creator_id = $2;
+DELETE FROM packs WHERE id = $1 AND creator_id = ANY(sqlc.arg(creator_ids)::uuid[]);
 
 -- name: OwnVersions :many
 SELECT pack_versions.* FROM pack_versions JOIN packs ON packs.id = pack_versions.pack_id
-WHERE packs.creator_id = $1 ORDER BY pack_versions.created_at DESC;
+WHERE packs.creator_id = ANY(sqlc.arg(creator_ids)::uuid[]) ORDER BY pack_versions.created_at DESC;
 
 -- name: PendingVersions :many
 SELECT sqlc.embed(pack_versions), users.name AS creator_name

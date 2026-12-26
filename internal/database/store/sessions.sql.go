@@ -194,7 +194,7 @@ func (q *Queries) RevokeSession(ctx context.Context, id uuid.UUID) error {
 }
 
 const sessionUser = `-- name: SessionUser :one
-SELECT users.id, users.name, users.moderator, users.banned, users.created_at FROM users JOIN sessions ON sessions.user_id = users.id
+SELECT users.id, users.name, users.moderator, users.banned, users.created_at, users.official FROM users JOIN sessions ON sessions.user_id = users.id
 WHERE sessions.id = $1 AND sessions.expires_at > now() AND NOT users.banned
 `
 
@@ -207,6 +207,7 @@ func (q *Queries) SessionUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Moderator,
 		&i.Banned,
 		&i.CreatedAt,
+		&i.Official,
 	)
 	return i, err
 }

@@ -23,6 +23,9 @@ DELETE FROM users WHERE id = $1;
 -- name: SetModerator :execrows
 UPDATE users SET moderator = sqlc.arg(moderator) WHERE lower(name) = lower(sqlc.arg(name));
 
+-- name: SetOfficial :execrows
+UPDATE users SET official = sqlc.arg(official) WHERE lower(name) = lower(sqlc.arg(name));
+
 -- name: SetBanned :execrows
 UPDATE users SET banned = sqlc.arg(banned) WHERE lower(name) = lower(sqlc.arg(name));
 

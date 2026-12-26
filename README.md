@@ -23,7 +23,7 @@ Copy `.env.example` to `.env` and set `TOKEN_SECRET`, for example to the output 
 | `make build` | Build `dist/nucleus` |
 | `make generate` | Generate the database code, requires sqlc |
 
-`nucleus promote <name>` turns a user into a moderator and `nucleus demote <name>` reverts it. `nucleus ban <name>` locks an account and hides its cheats, `nucleus unban <name>` reverts it.
+`nucleus promote <name>` turns a user into a moderator and `nucleus demote <name>` reverts it. `nucleus official <name>` lets a user publish as CheatersUnited instead of under the own name and `nucleus unofficial <name>` reverts it. Official users share these cheats: each of them can replace or remove them. Cheats that were published before keep their creator. `nucleus ban <name>` locks an account and hides its cheats, `nucleus unban <name>` reverts it.
 
 Behind a reverse proxy, set `TRUSTED_PROXIES` to its address and let it overwrite the `X-Real-IP` header. Cloudflare in front of the proxy is recognized by its published addresses and needs no setting.
 

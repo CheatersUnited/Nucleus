@@ -35,7 +35,7 @@ type versionResult struct {
 }
 
 func (server *Server) ownPacks(context fiber.Ctx) error {
-	versions, err := server.queries.OwnVersions(context, current(context).ID)
+	versions, err := server.queries.OwnVersions(context, current(context).creators())
 	if err != nil {
 		return err
 	}
@@ -76,7 +76,7 @@ func (server *Server) submitPack(context fiber.Ctx) error {
 	err = server.transaction(context, func(queries *store.Queries) error {
 		packID, err := queries.SavePack(context, store.SavePackParams{
 			ID:         uuid.New(),
-			CreatorID:  current(context).ID,
+			CreatorID:  current(context).publisher(),
 			Executable: parsed.Game.Executable,
 		})
 		if err != nil {
@@ -108,7 +108,7 @@ func (server *Server) deletePack(context fiber.Ctx) error {
 		return err
 	}
 
-	removed, err := server.queries.DeletePack(context, store.DeletePackParams{ID: id, CreatorID: current(context).ID})
+	removed, err := server.queries.DeletePack(context, store.DeletePackParams{ID: id, CreatorIds: current(context).creators()})
 	return finishRemoval(context, removed, err)
 }
 

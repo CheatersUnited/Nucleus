@@ -17,6 +17,7 @@ const uniqueViolation = "23505"
 type accountResult struct {
 	ID        uuid.UUID       `json:"id"`
 	Name      string          `json:"name"`
+	Publisher string          `json:"publisher"`
 	Moderator bool            `json:"moderator"`
 	Donations []donation.Link `json:"donations"`
 	CreatedAt time.Time       `json:"createdAt"`
@@ -42,7 +43,19 @@ func (server *Server) getAccount(context fiber.Ctx) error {
 		links = append(links, donation.Link{Provider: link.Provider, Handle: link.Handle})
 	}
 
-	return context.JSON(accountResult{ID: user.ID, Name: user.Name, Moderator: user.Moderator, Donations: links, CreatedAt: user.CreatedAt})
+	publisher, err := server.queries.UserByID(context, user.publisher())
+	if err != nil {
+		return err
+	}
+
+	return context.JSON(accountResult{
+		ID:        user.ID,
+		Name:      user.Name,
+		Publisher: publisher.Name,
+		Moderator: user.Moderator,
+		Donations: links,
+		CreatedAt: user.CreatedAt,
+	})
 }
 
 func (server *Server) renameAccount(context fiber.Ctx) error {

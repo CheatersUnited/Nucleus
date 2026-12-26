@@ -168,8 +168,25 @@ func (q *Queries) SetModerator(ctx context.Context, arg SetModeratorParams) (int
 	return result.RowsAffected(), nil
 }
 
+const setOfficial = `-- name: SetOfficial :execrows
+UPDATE users SET official = $1 WHERE lower(name) = lower($2)
+`
+
+type SetOfficialParams struct {
+	Official bool
+	Name     string
+}
+
+func (q *Queries) SetOfficial(ctx context.Context, arg SetOfficialParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setOfficial, arg.Official, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const userByID = `-- name: UserByID :one
-SELECT id, name, moderator, banned, created_at FROM users WHERE id = $1
+SELECT id, name, moderator, banned, created_at, official FROM users WHERE id = $1
 `
 
 func (q *Queries) UserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -181,12 +198,13 @@ func (q *Queries) UserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Moderator,
 		&i.Banned,
 		&i.CreatedAt,
+		&i.Official,
 	)
 	return i, err
 }
 
 const userByIdentity = `-- name: UserByIdentity :one
-SELECT users.id, users.name, users.moderator, users.banned, users.created_at FROM users JOIN identities ON identities.user_id = users.id
+SELECT users.id, users.name, users.moderator, users.banned, users.created_at, users.official FROM users JOIN identities ON identities.user_id = users.id
 WHERE identities.provider = $1 AND identities.subject = $2
 `
 
@@ -204,6 +222,7 @@ func (q *Queries) UserByIdentity(ctx context.Context, arg UserByIdentityParams) 
 		&i.Moderator,
 		&i.Banned,
 		&i.CreatedAt,
+		&i.Official,
 	)
 	return i, err
 }

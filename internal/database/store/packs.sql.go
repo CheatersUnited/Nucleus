@@ -51,16 +51,16 @@ func (q *Queries) CreateVersion(ctx context.Context, arg CreateVersionParams) (P
 }
 
 const deletePack = `-- name: DeletePack :execrows
-DELETE FROM packs WHERE id = $1 AND creator_id = $2
+DELETE FROM packs WHERE id = $1 AND creator_id = ANY($2::uuid[])
 `
 
 type DeletePackParams struct {
-	ID        uuid.UUID
-	CreatorID uuid.UUID
+	ID         uuid.UUID
+	CreatorIds []uuid.UUID
 }
 
 func (q *Queries) DeletePack(ctx context.Context, arg DeletePackParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deletePack, arg.ID, arg.CreatorID)
+	result, err := q.db.Exec(ctx, deletePack, arg.ID, arg.CreatorIds)
 	if err != nil {
 		return 0, err
 	}
@@ -78,11 +78,11 @@ func (q *Queries) DeletePendingVersion(ctx context.Context, packID uuid.UUID) er
 
 const ownVersions = `-- name: OwnVersions :many
 SELECT pack_versions.id, pack_versions.pack_id, pack_versions.number, pack_versions.definition, pack_versions.notes, pack_versions.status, pack_versions.reason, pack_versions.reviewer_id, pack_versions.created_at, pack_versions.reviewed_at FROM pack_versions JOIN packs ON packs.id = pack_versions.pack_id
-WHERE packs.creator_id = $1 ORDER BY pack_versions.created_at DESC
+WHERE packs.creator_id = ANY($1::uuid[]) ORDER BY pack_versions.created_at DESC
 `
 
-func (q *Queries) OwnVersions(ctx context.Context, creatorID uuid.UUID) ([]PackVersion, error) {
-	rows, err := q.db.Query(ctx, ownVersions, creatorID)
+func (q *Queries) OwnVersions(ctx context.Context, creatorIds []uuid.UUID) ([]PackVersion, error) {
+	rows, err := q.db.Query(ctx, ownVersions, creatorIds)
 	if err != nil {
 		return nil, err
 	}

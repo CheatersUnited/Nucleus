@@ -21,7 +21,7 @@ import (
 
 const (
 	shutdownTimeout = 10 * time.Second
-	usage           = "usage: nucleus [promote|demote|ban|unban <user name>]"
+	usage           = "usage: nucleus [promote|demote|official|unofficial|ban|unban <user name>]"
 )
 
 func main() {
@@ -90,6 +90,8 @@ func manage(ctx context.Context) error {
 	switch os.Args[1] {
 	case "promote", "demote":
 		changed, err = queries.SetModerator(ctx, store.SetModeratorParams{Name: name, Moderator: os.Args[1] == "promote"})
+	case "official", "unofficial":
+		changed, err = queries.SetOfficial(ctx, store.SetOfficialParams{Name: name, Official: os.Args[1] == "official"})
 	case "ban", "unban":
 		changed, err = queries.SetBanned(ctx, store.SetBannedParams{Name: name, Banned: os.Args[1] == "ban"})
 	default:

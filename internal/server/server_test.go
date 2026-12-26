@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -293,4 +294,52 @@ func TestAccounts(t *testing.T) {
 	environment.expect(204, "DELETE", "/v1/me", alice, nil, nil)
 	environment.expect(401, "GET", "/v1/me", alice, nil, nil)
 	environment.expect(401, "GET", "/v1/me", "", nil, nil)
+}
+
+func TestOfficialUsersPublishTogether(t *testing.T) {
+	environment := newEnvironment(t)
+	first, second := environment.login("alice", "PC").AccessToken, environment.login("bob", "PC").AccessToken
+	impostor := environment.login("CheatersUnited", "PC").AccessToken
+	submission := fiber.Map{"definition": json.RawMessage(exampleGame)}
+	environment.expect(409, "PATCH", "/v1/me", first, fiber.Map{"name": "cheatersunited"}, nil)
+	var profile accountResult
+	environment.expect(200, "GET", "/v1/me", impostor, nil, &profile)
+	if strings.EqualFold(profile.Name, "CheatersUnited") || profile.Publisher != profile.Name {
+		t.Fatalf("the official name was given away: %+v", profile)
+	}
+
+	environment.expect(201, "POST", "/v1/me/packs", first, submission, nil)
+	environment.execute("UPDATE users SET official = true WHERE name IN ('alice', 'bob')")
+	environment.expect(200, "GET", "/v1/me", first, nil, &profile)
+	if profile.Name != "alice" || profile.Publisher != "CheatersUnited" {
+		t.Fatalf("unexpected profile %+v", profile)
+	}
+
+	var official versionResult
+	environment.expect(201, "POST", "/v1/me/packs", first, submission, nil)
+	environment.expect(201, "POST", "/v1/me/packs", second, submission, &official)
+	var catalog exchange.Catalog
+	environment.expect(200, "GET", "/v1/catalog", "", nil, &catalog)
+	creators := []string{}
+	for _, pack := range catalog.Packs {
+		creators = append(creators, pack.Creator.Name)
+	}
+
+	slices.Sort(creators)
+	if !slices.Equal(creators, []string{"CheatersUnited", "alice"}) {
+		t.Fatalf("unexpected creators %v", creators)
+	}
+
+	var own []versionResult
+	environment.expect(200, "GET", "/v1/me/packs", first, nil, &own)
+	if len(own) != 2 {
+		t.Fatalf("expected own and official cheats: %+v", own)
+	}
+
+	path := "/v1/me/packs/" + official.PackID.String()
+	environment.expect(404, "DELETE", path, impostor, nil, nil)
+	environment.execute("UPDATE users SET official = false WHERE name = 'bob'")
+	environment.expect(404, "DELETE", path, second, nil, nil)
+	environment.expect(204, "DELETE", "/v1/me", second, nil, nil)
+	environment.expect(204, "DELETE", path, first, nil, nil)
 }

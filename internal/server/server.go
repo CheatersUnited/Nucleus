@@ -35,6 +35,8 @@ const (
 	forwardedAddress = "X-Real-IP"
 )
 
+var officialCreator = uuid.MustParse("c4ea7e25-0000-4000-8000-000000000001")
+
 type problem struct {
 	Status  int    `json:"-"`
 	Code    string `json:"code"`
@@ -64,6 +66,22 @@ type Server struct {
 
 func (problem *problem) Error() string {
 	return problem.Message
+}
+
+func (account account) publisher() uuid.UUID {
+	if account.Official {
+		return officialCreator
+	}
+
+	return account.ID
+}
+
+func (account account) creators() []uuid.UUID {
+	if account.Official {
+		return []uuid.UUID{account.ID, officialCreator}
+	}
+
+	return []uuid.UUID{account.ID}
 }
 
 func New(options Options) *Server {
