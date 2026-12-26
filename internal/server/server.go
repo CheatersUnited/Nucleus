@@ -200,8 +200,9 @@ func current(context fiber.Ctx) account {
 
 func limit(maximum int) fiber.Handler {
 	return limiter.New(limiter.Config{
-		Max:        maximum,
-		Expiration: requestWindow,
+		Max:          maximum,
+		Expiration:   requestWindow,
+		KeyGenerator: visitor,
 		LimitReached: func(fiber.Ctx) error {
 			return &problem{fiber.StatusTooManyRequests, "too_many_requests", "Too many requests. Try again in a minute."}
 		},

@@ -25,7 +25,7 @@ Copy `.env.example` to `.env` and set `TOKEN_SECRET`, for example to the output 
 
 `nucleus promote <name>` turns a user into a moderator and `nucleus demote <name>` reverts it. `nucleus ban <name>` locks an account and hides its cheats, `nucleus unban <name>` reverts it.
 
-Behind a reverse proxy, set `TRUSTED_PROXIES` to its address and let it overwrite the `X-Real-IP` header.
+Behind a reverse proxy, set `TRUSTED_PROXIES` to its address and let it overwrite the `X-Real-IP` header. Cloudflare in front of the proxy is recognized by its published addresses and needs no setting.
 
 ## Verification
 
