@@ -6,7 +6,7 @@
 
 <p align="center">The server behind Hexolium.</p>
 
-Nucleus is developed by CheatersUnited. It manages the accounts of cheat creators, their donation links and the central cheat database.
+Nucleus is developed by CheatersUnited. It manages the accounts of cheat creators, their donation links and the central cheat database. The public server runs at `https://api.hexolium.xyz`.
 
 Players never need an account. Hexolium downloads the public catalog and keeps favorites, chosen creators, values and hotkeys on the player's computer. Nucleus stores no email addresses and does not know which games somebody plays.
 
