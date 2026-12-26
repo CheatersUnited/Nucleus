@@ -2,6 +2,8 @@
 
 <h1 align="center">Nucleus</h1>
 
+<p align="center"><strong>Power to the players. Credit to the creators.</strong></p>
+
 <p align="center">The server behind Hexolium.</p>
 
 Nucleus is developed by CheatersUnited. It manages the accounts of cheat creators, their donation links and the central cheat database.
